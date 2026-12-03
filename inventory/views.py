@@ -1,5 +1,9 @@
-from django.http import HttpResponse
+from rest_framework import generics
+
+from .models import Product
+from .serializers import ProductSerializer
 
 
-def index(request):
-    return HttpResponse("Hello, world.")
+class ProductList(generics.ListAPIView):
+    queryset = Product.objects.all()
+    serializer_class = ProductSerializer
