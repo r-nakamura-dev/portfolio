@@ -54,3 +54,44 @@ class ProductCreateAPITests(APITestCase):
         product = Product.objects.get(name="test create item")
         self.assertEqual(product.stock, 5)
         self.assertEqual(product.target_stock, 15)
+
+
+class ProductCreateValidationTests(APITestCase):
+    def setUp(self):
+        self.url = reverse("inventory:product_list")
+        self.valid_data = {"name": "test item", "stock": 1, "target_stock": 3}
+
+    def test_create_with_empty_name_returns_400(self):
+        self.valid_data["name"] = ""
+        response = self.client.post(self.url, self.valid_data, format="json")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Product.objects.count(), 0)
+
+    def test_create_with_21_char_name_returns_400(self):
+        self.valid_data["name"] = "a" * 21
+        response = self.client.post(self.url, self.valid_data, format="json")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Product.objects.count(), 0)
+
+    def test_create_with_duplicate_name_returns_400(self):
+        Product.objects.create(name="test item", stock=10, target_stock=100)
+        response = self.client.post(self.url, self.valid_data, format="json")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Product.objects.count(), 1)
+
+    def test_create_with_negative_stock_returns_400(self):
+        self.valid_data["stock"] = -1
+        response = self.client.post(self.url, self.valid_data, format="json")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Product.objects.count(), 0)
+
+    def test_create_with_zero_target_stock_returns_400(self):
+        self.valid_data["target_stock"] = 0
+        response = self.client.post(self.url, self.valid_data, format="json")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Product.objects.count(), 0)
