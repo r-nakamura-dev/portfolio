@@ -6,4 +6,4 @@ from .models import Product
 class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
-        fields = ["name", "stock", "target_stock"]
+        fields = ["id", "name", "stock", "target_stock"]

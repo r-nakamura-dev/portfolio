@@ -32,6 +32,14 @@ class ProductListAPITests(TestCase):
         self.assertEqual(data[0]["stock"], 3)
         self.assertEqual(data[0]["target_stock"], 10)
 
+    def test_list_includes_id(self):
+        Product.objects.create(id=1, name="test item", stock=3, target_stock=10)
+
+        response = self.client.get(self.url)
+        data = response.json()
+
+        self.assertEqual(data[0]["id"], 1)
+
 
 class ProductCreateAPITests(APITestCase):
     def setUp(self):
