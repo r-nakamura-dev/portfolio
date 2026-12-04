@@ -134,3 +134,36 @@ class ProductCreateValidationTests(APITestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertEqual(Product.objects.count(), 0)
+
+
+class ProductUpdateAPITests(APITestCase):
+    def setUp(self):
+        self.other_product = Product.objects.create(
+            name="test other item", stock=1, target_stock=10
+        )
+        self.product = Product.objects.create(
+            name="test update item", stock=2, target_stock=20
+        )
+        self.new_stock = {"stock": 5}
+        self.url = reverse("inventory:product_detail", kwargs={"pk": self.product.pk})
+
+    def test_update_returns_200(self):
+        response = self.client.patch(self.url, self.new_stock, format="json")
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_update_saves_new_stock(self):
+        self.client.patch(self.url, self.new_stock, format="json")
+
+        product = Product.objects.get(name="test update item")
+        self.assertEqual(product.pk, self.product.pk)
+        self.assertEqual(product.stock, 5)
+        self.assertEqual(product.target_stock, self.product.target_stock)
+
+    def test_update_allows_stock_over_target_stock(self):
+        over_stock = {"stock": 21}
+        response = self.client.patch(self.url, over_stock, format="json")
+
+        product = Product.objects.get(name="test update item")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(product.stock, 21)
