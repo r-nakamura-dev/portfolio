@@ -9,6 +9,11 @@ class ProductList(generics.ListCreateAPIView):
     serializer_class = ProductSerializer
 
 
+class ProductOutOfStockList(generics.ListAPIView):
+    queryset = Product.objects.filter(stock=0)
+    serializer_class = ProductSerializer
+
+
 class ProductDetail(generics.RetrieveUpdateDestroyAPIView):
     queryset = Product.objects.all()
     serializer_class = ProductSerializer
