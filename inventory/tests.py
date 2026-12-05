@@ -105,6 +105,41 @@ class ProductCreateValidationTests(APITestCase):
         self.assertEqual(Product.objects.count(), 0)
 
 
+class ProductOutOfStockAPITests(APITestCase):
+    def setUp(self):
+        self.in_stock_product = Product.objects.create(
+            name="test in stock item", stock=1, target_stock=10
+        )
+        self.zero_stock_product = Product.objects.create(
+            name="test zero item", stock=0, target_stock=10
+        )
+        self.other_zero_stock_product = Product.objects.create(
+            name="test other zero item", stock=0, target_stock=10
+        )
+        self.url = reverse("inventory:product_out_of_stock")
+
+    def test_out_of_stock_returns_200(self):
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_out_of_stock_includes_zero_stock_products(self):
+        response = self.client.get(self.url)
+        data = response.json()
+        names = [item["name"] for item in data]
+
+        self.assertEqual(len(data), 2)
+        self.assertIn("test zero item", names)
+        self.assertIn("test other zero item", names)
+
+    def test_out_of_stock_excludes_in_stock_product(self):
+        response = self.client.get(self.url)
+        data = response.json()
+        names = [item["name"] for item in data]
+
+        self.assertNotIn("test in stock item", names)
+
+
 class ProductDetailAPITests(APITestCase):
     def setUp(self):
         self.other_product = Product.objects.create(
