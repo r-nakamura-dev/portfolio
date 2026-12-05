@@ -167,3 +167,27 @@ class ProductUpdateAPITests(APITestCase):
         product = Product.objects.get(name="test update item")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(product.stock, 21)
+
+
+class ProductDeleteAPITests(APITestCase):
+    def setUp(self):
+        self.other_product = Product.objects.create(
+            name="test other item", stock=1, target_stock=10
+        )
+        self.product = Product.objects.create(
+            name="test delete item", stock=2, target_stock=20
+        )
+        self.url = reverse("inventory:product_detail", kwargs={"pk": self.product.pk})
+
+    def test_delete_returns_204(self):
+        response = self.client.delete(self.url)
+
+        self.assertEqual(response.status_code, 204)
+
+    def test_delete_removes_product(self):
+        self.client.delete(self.url)
+        exists = Product.objects.filter(name="test delete item").exists()
+        other_exists = Product.objects.filter(name="test other item").exists()
+
+        self.assertFalse(exists)
+        self.assertTrue(other_exists)
