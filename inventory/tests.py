@@ -168,6 +168,12 @@ class ProductUpdateAPITests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(product.stock, 21)
 
+    def test_update_with_missing_id_returns_404(self):
+        url = reverse("inventory:product_detail", kwargs={"pk": 100})
+        response = self.client.patch(url, self.new_stock, format="json")
+
+        self.assertEqual(response.status_code, 404)
+
 
 class ProductUpdateValidationTests(APITestCase):
     def setUp(self):
@@ -250,3 +256,9 @@ class ProductDeleteAPITests(APITestCase):
 
         self.assertFalse(exists)
         self.assertTrue(other_exists)
+
+    def test_delete_with_missing_id_returns_404(self):
+        url = reverse("inventory:product_detail", kwargs={"pk": 100})
+        response = self.client.delete(url)
+
+        self.assertEqual(response.status_code, 404)
