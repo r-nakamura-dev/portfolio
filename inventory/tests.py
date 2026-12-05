@@ -32,6 +32,14 @@ class ProductListAPITests(TestCase):
         self.assertEqual(data[0]["stock"], 3)
         self.assertEqual(data[0]["target_stock"], 10)
 
+    def test_list_includes_id(self):
+        Product.objects.create(id=1, name="test item", stock=3, target_stock=10)
+
+        response = self.client.get(self.url)
+        data = response.json()
+
+        self.assertEqual(data[0]["id"], 1)
+
 
 class ProductCreateAPITests(APITestCase):
     def setUp(self):
@@ -95,3 +103,162 @@ class ProductCreateValidationTests(APITestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertEqual(Product.objects.count(), 0)
+
+
+class ProductDetailAPITests(APITestCase):
+    def setUp(self):
+        self.other_product = Product.objects.create(
+            name="test other item", stock=3, target_stock=12
+        )
+        self.product = Product.objects.create(
+            name="test detail item", stock=12, target_stock=36
+        )
+        self.url = reverse("inventory:product_detail", kwargs={"pk": self.product.pk})
+
+    def test_detail_returns_200(self):
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_detail_returns_saved_values(self):
+        response = self.client.get(self.url)
+        data = response.json()
+
+        self.assertEqual(data["id"], self.product.pk)
+        self.assertEqual(data["name"], "test detail item")
+        self.assertEqual(data["stock"], 12)
+        self.assertEqual(data["target_stock"], 36)
+
+    def test_detail_with_missing_id_returns_404(self):
+        url = reverse("inventory:product_detail", kwargs={"pk": 100})
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 404)
+
+
+class ProductUpdateAPITests(APITestCase):
+    def setUp(self):
+        self.other_product = Product.objects.create(
+            name="test other item", stock=1, target_stock=10
+        )
+        self.product = Product.objects.create(
+            name="test update item", stock=2, target_stock=20
+        )
+        self.new_stock = {"stock": 5}
+        self.url = reverse("inventory:product_detail", kwargs={"pk": self.product.pk})
+
+    def test_update_returns_200(self):
+        response = self.client.patch(self.url, self.new_stock, format="json")
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_update_saves_new_stock(self):
+        self.client.patch(self.url, self.new_stock, format="json")
+
+        product = Product.objects.get(name="test update item")
+        self.assertEqual(product.pk, self.product.pk)
+        self.assertEqual(product.stock, 5)
+        self.assertEqual(product.target_stock, self.product.target_stock)
+
+    def test_update_allows_stock_over_target_stock(self):
+        over_stock = {"stock": 21}
+        response = self.client.patch(self.url, over_stock, format="json")
+
+        product = Product.objects.get(name="test update item")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(product.stock, 21)
+
+    def test_update_with_missing_id_returns_404(self):
+        url = reverse("inventory:product_detail", kwargs={"pk": 100})
+        response = self.client.patch(url, self.new_stock, format="json")
+
+        self.assertEqual(response.status_code, 404)
+
+
+class ProductUpdateValidationTests(APITestCase):
+    def setUp(self):
+        self.other_product = Product.objects.create(
+            name="test other item", stock=3, target_stock=12
+        )
+        self.product = Product.objects.create(
+            name="test item", stock=12, target_stock=36
+        )
+        self.url = reverse("inventory:product_detail", kwargs={"pk": self.product.pk})
+
+    def test_update_with_empty_name_returns_400(self):
+        empty_name = {"name": ""}
+        response = self.client.patch(self.url, empty_name, format="json")
+        exists = Product.objects.filter(name="test item").exists()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(exists)
+
+    def test_update_with_21_char_name_returns_400(self):
+        long_name = {"name": "a" * 21}
+        response = self.client.patch(self.url, long_name, format="json")
+        exists = Product.objects.filter(name="test item").exists()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(exists)
+
+    def test_update_with_duplicate_name_returns_400(self):
+        duplicate_name = {"name": "test other item"}
+        response = self.client.patch(self.url, duplicate_name, format="json")
+        exists = Product.objects.filter(name="test item").exists()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(exists)
+
+    def test_update_with_own_name_returns_200(self):
+        current_name = {"name": "test item", "stock": 10}
+        response = self.client.patch(self.url, current_name, format="json")
+        exists = Product.objects.filter(name="test item", stock=10).exists()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(exists)
+
+    def test_update_with_negative_stock_returns_400(self):
+        negative_stock = {"stock": -1}
+        response = self.client.patch(self.url, negative_stock, format="json")
+        self.product.refresh_from_db()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.product.stock, 12)
+
+    def test_update_with_zero_target_stock_returns_400(self):
+        zero_target_stock = {"target_stock": 0}
+        response = self.client.patch(self.url, zero_target_stock, format="json")
+        self.product.refresh_from_db()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.product.target_stock, 36)
+
+
+class ProductDeleteAPITests(APITestCase):
+    def setUp(self):
+        self.other_product = Product.objects.create(
+            name="test other item", stock=1, target_stock=10
+        )
+        self.product = Product.objects.create(
+            name="test delete item", stock=2, target_stock=20
+        )
+        self.url = reverse("inventory:product_detail", kwargs={"pk": self.product.pk})
+
+    def test_delete_returns_204(self):
+        response = self.client.delete(self.url)
+
+        self.assertEqual(response.status_code, 204)
+
+    def test_delete_removes_product(self):
+        self.client.delete(self.url)
+        exists = Product.objects.filter(name="test delete item").exists()
+        other_exists = Product.objects.filter(name="test other item").exists()
+
+        self.assertFalse(exists)
+        self.assertTrue(other_exists)
+
+    def test_delete_with_missing_id_returns_404(self):
+        url = reverse("inventory:product_detail", kwargs={"pk": 100})
+        response = self.client.delete(url)
+
+        self.assertEqual(response.status_code, 404)
