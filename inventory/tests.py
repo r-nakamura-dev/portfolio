@@ -41,37 +41,6 @@ class ProductListAPITests(TestCase):
         self.assertEqual(data[0]["id"], 1)
 
 
-class ProductDetailAPITests(APITestCase):
-    def setUp(self):
-        self.other_product = Product.objects.create(
-            name="test other item", stock=3, target_stock=12
-        )
-        self.product = Product.objects.create(
-            name="test detail item", stock=12, target_stock=36
-        )
-        self.url = reverse("inventory:product_detail", kwargs={"pk": self.product.pk})
-
-    def test_detail_returns_200(self):
-        response = self.client.get(self.url)
-
-        self.assertEqual(response.status_code, 200)
-
-    def test_detail_returns_saved_values(self):
-        response = self.client.get(self.url)
-        data = response.json()
-
-        self.assertEqual(data["id"], self.product.pk)
-        self.assertEqual(data["name"], "test detail item")
-        self.assertEqual(data["stock"], 12)
-        self.assertEqual(data["target_stock"], 36)
-
-    def test_detail_with_missing_id_returns_404(self):
-        url = reverse("inventory:product_detail", kwargs={"pk": 100})
-        response = self.client.get(url)
-
-        self.assertEqual(response.status_code, 404)
-
-
 class ProductCreateAPITests(APITestCase):
     def setUp(self):
         self.url = reverse("inventory:product_list")
@@ -134,6 +103,37 @@ class ProductCreateValidationTests(APITestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertEqual(Product.objects.count(), 0)
+
+
+class ProductDetailAPITests(APITestCase):
+    def setUp(self):
+        self.other_product = Product.objects.create(
+            name="test other item", stock=3, target_stock=12
+        )
+        self.product = Product.objects.create(
+            name="test detail item", stock=12, target_stock=36
+        )
+        self.url = reverse("inventory:product_detail", kwargs={"pk": self.product.pk})
+
+    def test_detail_returns_200(self):
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_detail_returns_saved_values(self):
+        response = self.client.get(self.url)
+        data = response.json()
+
+        self.assertEqual(data["id"], self.product.pk)
+        self.assertEqual(data["name"], "test detail item")
+        self.assertEqual(data["stock"], 12)
+        self.assertEqual(data["target_stock"], 36)
+
+    def test_detail_with_missing_id_returns_404(self):
+        url = reverse("inventory:product_detail", kwargs={"pk": 100})
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 404)
 
 
 class ProductUpdateAPITests(APITestCase):
