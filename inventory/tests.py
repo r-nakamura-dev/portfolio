@@ -169,6 +169,65 @@ class ProductUpdateAPITests(APITestCase):
         self.assertEqual(product.stock, 21)
 
 
+class ProductUpdateValidationTests(APITestCase):
+    def setUp(self):
+        self.other_product = Product.objects.create(
+            name="test other item", stock=3, target_stock=12
+        )
+        self.product = Product.objects.create(
+            name="test item", stock=12, target_stock=36
+        )
+        self.url = reverse("inventory:product_detail", kwargs={"pk": self.product.pk})
+
+    def test_update_with_empty_name_returns_400(self):
+        empty_name = {"name": ""}
+        response = self.client.patch(self.url, empty_name, format="json")
+        exists = Product.objects.filter(name="test item").exists()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(exists)
+
+    def test_update_with_21_char_name_returns_400(self):
+        long_name = {"name": "a" * 21}
+        response = self.client.patch(self.url, long_name, format="json")
+        exists = Product.objects.filter(name="test item").exists()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(exists)
+
+    def test_update_with_duplicate_name_returns_400(self):
+        duplicate_name = {"name": "test other item"}
+        response = self.client.patch(self.url, duplicate_name, format="json")
+        exists = Product.objects.filter(name="test item").exists()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(exists)
+
+    def test_update_with_own_name_returns_200(self):
+        current_name = {"name": "test item", "stock": 10}
+        response = self.client.patch(self.url, current_name, format="json")
+        exists = Product.objects.filter(name="test item", stock=10).exists()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(exists)
+
+    def test_update_with_negative_stock_returns_400(self):
+        negative_stock = {"stock": -1}
+        response = self.client.patch(self.url, negative_stock, format="json")
+        self.product.refresh_from_db()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.product.stock, 12)
+
+    def test_update_with_zero_target_stock_returns_400(self):
+        zero_target_stock = {"target_stock": 0}
+        response = self.client.patch(self.url, zero_target_stock, format="json")
+        self.product.refresh_from_db()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.product.target_stock, 36)
+
+
 class ProductDeleteAPITests(APITestCase):
     def setUp(self):
         self.other_product = Product.objects.create(
