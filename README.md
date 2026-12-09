@@ -37,6 +37,7 @@
 |1件は id で指し、一覧と作成の返事に id を入れる|名前は変わるし、数字だけの名前とぶつかるため|
 |欠品は数が0で、一覧は別の URL|条件が「数が0」の1つに決まっているため|
 |更新は PATCH（送った項目だけ）|棚を数え直して数だけ直すとき、ほかの項目を送らずに済む|
+|補充の記録がある商品は消せない（409）|CASCADE（商品と一緒に消す）だと、いつ何個補充したかの記録が消えるため|
 
 ## 表の設計
 
@@ -49,6 +50,14 @@
 |target_stock|IntegerField|補充後の目標の数|
 |created_at|DateTimeField|自動、データを追加した日時|
 |updated_at|DateTimeField|自動、最後に更新した日時|
+
+### 補充
+| 列 | 型 | 意味 |
+| :--- | :--- | :--- |
+|id|BigAutoField|自動、判別の主キーとする|
+|product|ForeignKey|どの商品の補充か|
+|quantity|IntegerField|補充した数|
+|created_at|DateTimeField|自動、補充を記録した日時|
 
 ## 使った技術
 
@@ -122,12 +131,12 @@ python manage.py test
 ### 通ったときの表示
 
 ```text
-Found 31 test(s).
+Found 33 test(s).
 Creating test database for alias 'default'...
 System check identified no issues (0 silenced).
-...............................
+.................................
 ----------------------------------------------------------------------
-Ran 31 tests in 0.046s
+Ran 33 tests in 0.048s
 
 OK
 Destroying test database for alias 'default'...

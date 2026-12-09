@@ -2,7 +2,7 @@ from django.test import TestCase
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
-from .models import Product
+from .models import Product, Restock
 
 
 class ProductModelTests(TestCase):
@@ -297,3 +297,23 @@ class ProductDeleteAPITests(APITestCase):
         response = self.client.delete(url)
 
         self.assertEqual(response.status_code, 404)
+
+
+class ProductDeleteWithRestockTests(APITestCase):
+    def setUp(self):
+        self.product = Product.objects.create(
+            name="test delete item", stock=2, target_stock=20
+        )
+        self.restock = Restock.objects.create(product=self.product, quantity=18)
+        self.url = reverse("inventory:product_detail", kwargs={"pk": self.product.pk})
+
+    def test_delete_with_restock_returns_409(self):
+        response = self.client.delete(self.url)
+
+        self.assertEqual(response.status_code, 409)
+
+    def test_delete_with_restock_keeps_product(self):
+        self.client.delete(self.url)
+        exists = Product.objects.filter(name="test delete item").exists()
+
+        self.assertTrue(exists)

@@ -8,3 +8,9 @@ class Product(models.Model):
     target_stock = models.IntegerField(validators=[MinValueValidator(1)])
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class Restock(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.PROTECT)
+    quantity = models.IntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
