@@ -317,3 +317,34 @@ class ProductDeleteWithRestockTests(APITestCase):
         exists = Product.objects.filter(name="test delete item").exists()
 
         self.assertTrue(exists)
+
+
+class RestockCreateAPITests(APITestCase):
+    def setUp(self):
+        self.product = Product.objects.create(
+            name="test product item", stock=3, target_stock=10
+        )
+        self.valid_data = {"product": self.product.pk}
+        self.url = reverse("inventory:restock_list")
+
+    def test_create_returns_201(self):
+        response = self.client.post(self.url, self.valid_data, format="json")
+
+        self.assertEqual(response.status_code, 201)
+
+    def test_create_adds_one_restock(self):
+        self.client.post(self.url, self.valid_data, format="json")
+
+        self.assertEqual(Restock.objects.count(), 1)
+
+    def test_create_sets_quantity_to_shortfall(self):
+        self.client.post(self.url, self.valid_data, format="json")
+        restock = Restock.objects.get(product=self.product.pk)
+
+        self.assertEqual(restock.quantity, 7)
+
+    def test_create_sets_stock_to_target_stock(self):
+        self.client.post(self.url, self.valid_data, format="json")
+        product = Product.objects.get(name="test product item")
+
+        self.assertEqual(product.stock, 10)

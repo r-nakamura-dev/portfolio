@@ -12,4 +12,5 @@ urlpatterns = [
         name="product_out_of_stock",
     ),
     path("products/<int:pk>/", views.ProductDetail.as_view(), name="product_detail"),
+    path("restocks/", views.RestockList.as_view(), name="restock_list"),
 ]

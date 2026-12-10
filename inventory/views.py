@@ -2,8 +2,8 @@ from django.db.models import ProtectedError
 from rest_framework import generics
 from rest_framework.exceptions import APIException
 
-from .models import Product
-from .serializers import ProductSerializer
+from .models import Product, Restock
+from .serializers import ProductSerializer, RestockSerializer
 
 
 class ProductDeleteWithRestockError(APIException):
@@ -31,3 +31,20 @@ class ProductDetail(generics.RetrieveUpdateDestroyAPIView):
             instance.delete()
         except ProtectedError:
             raise ProductDeleteWithRestockError()
+
+
+class RestockList(generics.CreateAPIView):
+    queryset = Restock.objects.all()
+    serializer_class = RestockSerializer
+
+    def perform_create(self, serializer):
+        product = serializer.validated_data["product"]
+
+        target_stock = product.target_stock
+        stock = product.stock
+        quantity = target_stock - stock
+
+        serializer.save(quantity=quantity)
+
+        product.stock += quantity
+        product.save()
