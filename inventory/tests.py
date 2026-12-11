@@ -139,6 +139,17 @@ class ProductOutOfStockAPITests(APITestCase):
 
         self.assertNotIn("test in stock item", names)
 
+    def test_out_of_stock_excludes_restocked_product(self):
+        restock_url = reverse("inventory:restock_list")
+        valid_data = {"product": self.zero_stock_product.pk}
+
+        self.client.post(restock_url, valid_data, format="json")
+        response = self.client.get(self.url)
+        data = response.json()
+        names = [item["name"] for item in data]
+
+        self.assertNotIn("test zero item", names)
+
 
 class ProductDetailAPITests(APITestCase):
     def setUp(self):
