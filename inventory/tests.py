@@ -348,3 +348,45 @@ class RestockCreateAPITests(APITestCase):
         product = Product.objects.get(name="test product item")
 
         self.assertEqual(product.stock, 10)
+
+    def test_create_with_stock_equal_to_target_stock_returns_400(self):
+        product = Product.objects.create(
+            name="test full item", stock=10, target_stock=10
+        )
+        valid_data = {"product": product.pk}
+
+        response = self.client.post(self.url, valid_data, format="json")
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_create_with_stock_over_target_stock_returns_400(self):
+        product = Product.objects.create(
+            name="test over item", stock=15, target_stock=10
+        )
+        valid_data = {"product": product.pk}
+
+        response = self.client.post(self.url, valid_data, format="json")
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_create_with_stock_over_target_stock_does_not_add_restock(self):
+        product = Product.objects.create(
+            name="test over item", stock=15, target_stock=10
+        )
+        valid_data = {"product": product.pk}
+
+        self.client.post(self.url, valid_data, format="json")
+        exists = Restock.objects.filter(product=product.pk).exists()
+
+        self.assertFalse(exists)
+
+    def test_create_with_stock_over_target_stock_keeps_stock(self):
+        product = Product.objects.create(
+            name="test over item", stock=15, target_stock=10
+        )
+        valid_data = {"product": product.pk}
+
+        self.client.post(self.url, valid_data, format="json")
+        saved_product = Product.objects.get(name="test over item")
+
+        self.assertEqual(saved_product.stock, 15)
