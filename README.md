@@ -1,6 +1,6 @@
 # 在庫補充 API
 
-在庫数が0の欠品の商品を把握でき、補充すると商品ごとの目標の数まで、在庫数が戻ります。（補充は作成中です。）
+在庫数が0の欠品の商品を把握でき、補充すると商品ごとの目標の数まで、在庫数が戻ります。
 
 ## できること
 
@@ -12,6 +12,7 @@
 |GET|/inventory/products/`<int:pk>`/|商品の詳細を個別に取得|
 |PATCH|/inventory/products/`<int:pk>`/|商品の詳細を個別に更新|
 |DELETE|/inventory/products/`<int:pk>`/|商品を個別に削除|
+|POST|/inventory/restocks/|補充の作成|
 
 ## 決まりとその理由
 
@@ -131,12 +132,12 @@ python manage.py test
 ### 通ったときの表示
 
 ```text
-Found 33 test(s).
+Found 42 test(s).
 Creating test database for alias 'default'...
 System check identified no issues (0 silenced).
-.................................
+..........................................
 ----------------------------------------------------------------------
-Ran 33 tests in 0.048s
+Ran 42 tests in 0.076s
 
 OK
 Destroying test database for alias 'default'...
