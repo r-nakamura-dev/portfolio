@@ -139,6 +139,17 @@ class ProductOutOfStockAPITests(APITestCase):
 
         self.assertNotIn("test in stock item", names)
 
+    def test_out_of_stock_excludes_restocked_product(self):
+        restock_url = reverse("inventory:restock_list")
+        valid_data = {"product": self.zero_stock_product.pk}
+
+        self.client.post(restock_url, valid_data, format="json")
+        response = self.client.get(self.url)
+        data = response.json()
+        names = [item["name"] for item in data]
+
+        self.assertNotIn("test zero item", names)
+
 
 class ProductDetailAPITests(APITestCase):
     def setUp(self):
@@ -317,3 +328,76 @@ class ProductDeleteWithRestockTests(APITestCase):
         exists = Product.objects.filter(name="test delete item").exists()
 
         self.assertTrue(exists)
+
+
+class RestockCreateAPITests(APITestCase):
+    def setUp(self):
+        self.product = Product.objects.create(
+            name="test product item", stock=3, target_stock=10
+        )
+        self.valid_data = {"product": self.product.pk}
+        self.url = reverse("inventory:restock_list")
+
+    def test_create_returns_201(self):
+        response = self.client.post(self.url, self.valid_data, format="json")
+
+        self.assertEqual(response.status_code, 201)
+
+    def test_create_adds_one_restock(self):
+        self.client.post(self.url, self.valid_data, format="json")
+
+        self.assertEqual(Restock.objects.count(), 1)
+
+    def test_create_sets_quantity_to_shortfall(self):
+        self.client.post(self.url, self.valid_data, format="json")
+        restock = Restock.objects.get(product=self.product.pk)
+
+        self.assertEqual(restock.quantity, 7)
+
+    def test_create_sets_stock_to_target_stock(self):
+        self.client.post(self.url, self.valid_data, format="json")
+        product = Product.objects.get(name="test product item")
+
+        self.assertEqual(product.stock, 10)
+
+    def test_create_with_stock_equal_to_target_stock_returns_400(self):
+        product = Product.objects.create(
+            name="test full item", stock=10, target_stock=10
+        )
+        valid_data = {"product": product.pk}
+
+        response = self.client.post(self.url, valid_data, format="json")
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_create_with_stock_over_target_stock_returns_400(self):
+        product = Product.objects.create(
+            name="test over item", stock=15, target_stock=10
+        )
+        valid_data = {"product": product.pk}
+
+        response = self.client.post(self.url, valid_data, format="json")
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_create_with_stock_over_target_stock_does_not_add_restock(self):
+        product = Product.objects.create(
+            name="test over item", stock=15, target_stock=10
+        )
+        valid_data = {"product": product.pk}
+
+        self.client.post(self.url, valid_data, format="json")
+        exists = Restock.objects.filter(product=product.pk).exists()
+
+        self.assertFalse(exists)
+
+    def test_create_with_stock_over_target_stock_keeps_stock(self):
+        product = Product.objects.create(
+            name="test over item", stock=15, target_stock=10
+        )
+        valid_data = {"product": product.pk}
+
+        self.client.post(self.url, valid_data, format="json")
+        saved_product = Product.objects.get(name="test over item")
+
+        self.assertEqual(saved_product.stock, 15)

@@ -1,6 +1,6 @@
 # 在庫補充 API
 
-在庫数が0の欠品の商品を把握でき、補充すると商品ごとの目標の数まで、在庫数が戻ります。（補充は作成中です。）
+在庫数が0の欠品の商品を把握でき、補充すると商品ごとの目標の数まで、在庫数が戻ります。
 
 ## できること
 
@@ -12,6 +12,7 @@
 |GET|/inventory/products/`<int:pk>`/|商品の詳細を個別に取得|
 |PATCH|/inventory/products/`<int:pk>`/|商品の詳細を個別に更新|
 |DELETE|/inventory/products/`<int:pk>`/|商品を個別に削除|
+|POST|/inventory/restocks/|補充の作成|
 
 ## 決まりとその理由
 
@@ -38,6 +39,8 @@
 |欠品は数が0で、一覧は別の URL|条件が「数が0」の1つに決まっているため|
 |更新は PATCH（送った項目だけ）|棚を数え直して数だけ直すとき、ほかの項目を送らずに済む|
 |補充の記録がある商品は消せない（409）|CASCADE（商品と一緒に消す）だと、いつ何個補充したかの記録が消えるため|
+|補充の数は送らず、「target_stock − 補充の前の数」で自動で入る|補充は「目標の数まで戻す」と決めたので、数は計算で決まる|
+|数が target_stock 以上の商品は補充できない（400）|0個やマイナスの補充になるため|
 
 ## 表の設計
 
@@ -131,12 +134,12 @@ python manage.py test
 ### 通ったときの表示
 
 ```text
-Found 33 test(s).
+Found 42 test(s).
 Creating test database for alias 'default'...
 System check identified no issues (0 silenced).
-.................................
+..........................................
 ----------------------------------------------------------------------
-Ran 33 tests in 0.048s
+Ran 42 tests in 0.076s
 
 OK
 Destroying test database for alias 'default'...
